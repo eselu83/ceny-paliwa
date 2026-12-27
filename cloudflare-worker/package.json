@@ -1,0 +1,14 @@
+{
+  "name": "ceny-paliwa-api",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "db:create": "wrangler d1 create ceny-paliwa-db",
+    "db:init": "wrangler d1 execute ceny-paliwa-db --remote --file=./schema.sql"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}

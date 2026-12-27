@@ -1,0 +1,16 @@
+name = "ceny-paliwa-api"
+main = "index.js"
+compatibility_date = "2026-12-26"
+
+[vars]
+ALLOWED_ORIGIN = "*"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "ceny-paliwa-db"
+database_id = "b58d7085-d499-469d-a23d-3379a72e28f7"
+
+[triggers]
+# Cron Triggers use UTC. This checks every 30 minutes through the afternoon,
+# covering the usual ~14:00 publication in Poland in both CET and CEST.
+crons = ["0 5 * * *", "*/30 11-17 * * *"]
