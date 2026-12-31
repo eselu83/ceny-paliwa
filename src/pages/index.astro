@@ -13,6 +13,8 @@ const fuels = [
     <meta name="description" content="Sprawdzaj maksymalne ceny paliw, porównuj stacje i śledź zmiany cen benzyny, diesla oraz LPG." />
     <meta name="theme-color" content="#f6f9fd" />
     <title>Ceny Paliwa — sprawdzaj i porównuj ceny paliw</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -46,7 +48,16 @@ const fuels = [
             <input id="location" type="search" placeholder="Wpisz miejscowość lub kod pocztowy" />
             <button type="button" id="search-button">Znajdź stacje <span>→</span></button>
           </div>
-          <p class="search-hint" id="search-hint">Wyszukiwarka stacji zostanie uruchomiona w kolejnym etapie.</p>
+          <p class="search-hint" id="search-hint" aria-live="polite">Wpisz miejscowość lub kod pocztowy, aby zobaczyć pobliskie stacje na mapie.</p>
+          <section class="station-search-results" id="station-search-results" hidden aria-label="Stacje paliw w wybranej okolicy">
+            <div class="station-results-heading">
+              <div><strong id="station-results-title">Stacje w okolicy</strong><small id="station-results-count">Wyszukiwanie…</small></div>
+              <button type="button" id="close-station-results" aria-label="Zamknij mapę stacji">×</button>
+            </div>
+            <div id="station-map" role="region" aria-label="Mapa stacji paliw"></div>
+            <p class="map-attribution">Lokalizacje: OpenStreetMap · Mapa: © OpenStreetMap</p>
+            <ul id="station-results-list" class="station-results-list"></ul>
+          </section>
           <div class="hero-trust"><span>✓ Oficjalne komunikaty</span><span>✓ Przejrzyste porównania</span><span>✓ Bez zgadywania</span></div>
         </div>
 
@@ -96,7 +107,89 @@ const fuels = [
         <article id="trendy"><span class="feature-icon purple-icon">↗</span><div><h3>Historia i trendy</h3><p>Śledź zmiany cen i obserwuj kierunek rynku.</p></div></article>
       </section>
 
-      <section class="bottom-grid" id="poradnik">
+<section class="trends-section" id="historia">
+  <div class="section-heading">
+    <div>
+      <span class="eyebrow">DANE I ANALIZA RYNKU</span>
+      <h2>Historia cen i trendy rynkowe</h2>
+      <p>Sprawdź, jak zmieniały się ceny paliw i najważniejsze wskaźniki rynku.</p>
+    </div>
+    <span class="data-source">Źródła: gov.pl · NBP · FRED/EIA</span>
+  </div>
+
+  <article class="chart-card fuel-chart-card">
+    <div class="chart-heading">
+      <div>
+        <span class="chart-kicker">CENY URZĘDOWE</span>
+        <h3>Historia cen paliw</h3>
+        <p>Pb95, Pb98 i olej napędowy · PLN/l</p>
+      </div>
+      <span class="chart-period">Od listopada 2026</span>
+    </div>
+<div class="chart-range-controls">
+  <button type="button" data-range="7">7 dni</button>
+  <button type="button" data-range="30">30 dni</button>
+  <button type="button" data-range="all" class="active">Cały okres</button>
+</div>
+    <div class="chart-placeholder" id="fuel-chart-status">
+      Ładowanie historii cen paliw...
+    </div>
+    <div class="chart-container">
+      <canvas id="fuel-history-chart"></canvas>
+    </div>
+  </article>
+  <article class="chart-card usd-chart-card">
+    <div class="chart-heading">
+      <div>
+        <span class="chart-kicker">RYNEK WALUTOWY · NBP</span>
+        <h3>Historia kursu USD/PLN</h3>
+        <p>Dolar amerykański · kurs średni · PLN</p>
+      </div>
+      <span class="chart-period">Notowania NBP</span>
+    </div>
+
+    <div class="chart-range-controls" id="usd-range-controls">
+      <button type="button" data-usd-range="7">7 dni</button>
+      <button type="button" data-usd-range="30">30 dni</button>
+      <button type="button" data-usd-range="all" class="active">Cały okres</button>
+    </div>
+
+    <div class="chart-placeholder" id="usd-chart-status">
+      Ładowanie historii kursu USD/PLN...
+    </div>
+
+    <div class="chart-container">
+      <canvas id="usd-history-chart"></canvas>
+    </div>
+  </article>
+
+  <article class="chart-card oil-chart-card">
+    <div class="chart-heading">
+      <div>
+        <span class="chart-kicker">RYNEK SUROWCÓW · FRED/EIA</span>
+        <h3>Historia ceny ropy Brent</h3>
+        <p>Ropa Brent · USD za baryłkę</p>
+      </div>
+      <span class="chart-period">Dane historyczne</span>
+    </div>
+
+    <div class="chart-range-controls" id="oil-range-controls">
+      <button type="button" data-oil-range="7">7 dni</button>
+      <button type="button" data-oil-range="30">30 dni</button>
+      <button type="button" data-oil-range="all" class="active">Cały okres</button>
+    </div>
+
+    <div class="chart-placeholder" id="oil-chart-status">
+      Ładowanie historii ceny ropy Brent...
+    </div>
+
+    <div class="chart-container">
+      <canvas id="oil-history-chart"></canvas>
+    </div>
+  </article>
+
+</section>
+     <section class="bottom-grid" id="poradnik">
         <article class="info-card map-card"><div class="mini-map"><span class="map-road road-a"></span><span class="map-road road-b"></span><i class="pin pin-a">●</i><i class="pin pin-b">●</i><i class="pin pin-c">●</i></div><div class="info-content"><span class="eyebrow">W TWOJEJ OKOLICY</span><h2>Znajdź stację na mapie</h2><p>Mapa stacji, lokalizacje i ceny w jednym miejscu.</p><a href="#stacje">Mapa stacji — w przygotowaniu <span>→</span></a></div></article>
         <article class="info-card alert-card"><div class="alert-visual"><div class="bell">♧</div><div class="notification"><span class="notification-dot"></span><div><b>Alert cenowy</b><small>Powiadomimy Cię, gdy pojawią się nowe ceny.</small></div></div></div><div class="info-content"><span class="eyebrow">MIEJ CENY POD KONTROLĄ</span><h2>Nie przegap zmiany</h2><p>W przyszłości ustawisz alert dla wybranego paliwa i lokalizacji.</p><a href="#ceny">Poznaj projekt <span>→</span></a></div></article>
       </section>
@@ -179,6 +272,409 @@ const fuels = [
     loadOfficialPrices();
   </script>
 
+<script>
+  import Chart from 'chart.js/auto';
+
+  const FUEL_HISTORY_API =
+    'https://ceny-paliwa-api.eselu83.workers.dev/api/history/fuels';
+
+  async function loadFuelHistoryChart() {
+    const canvas = document.querySelector('#fuel-history-chart');
+    const status = document.querySelector('#fuel-chart-status');
+
+    if (!canvas) return;
+
+    try {
+      const response = await fetch(FUEL_HISTORY_API, {
+        headers: { accept: 'application/json' },
+        cache: 'no-store'
+      });
+
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+      const result = await response.json();
+
+      if (!result.success || !result.data?.length) {
+        throw new Error('Brak danych historycznych');
+      }
+
+      const data = result.data;
+	let chart;
+      chart = new Chart(canvas, {
+        type: 'line',
+        data: {
+          labels: data.map(item => item.date),
+          datasets: [
+            {
+              label: 'Pb95',
+              data: data.map(item => item.pb95),
+              borderColor: '#24a36b',
+              borderWidth: 3,
+              pointRadius: 2,
+              tension: 0.25
+            },
+            {
+              label: 'Pb98',
+              data: data.map(item => item.pb98),
+              borderColor: '#3982e8',
+              borderWidth: 3,
+              pointRadius: 2,
+              tension: 0.25
+            },
+            {
+              label: 'ON',
+              data: data.map(item => item.on),
+              borderColor: '#26364c',
+              borderWidth: 3,
+              pointRadius: 2,
+              tension: 0.25
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: {
+            mode: 'index',
+            intersect: false
+          },
+          plugins: {
+            legend: {
+              position: 'bottom',
+              labels: {
+                usePointStyle: true,
+                padding: 22
+              }
+            },
+            tooltip: {
+              callbacks: {
+                title: items => {
+                  const date = items[0]?.label;
+                  return date
+                    ? new Date(date + 'T12:00:00').toLocaleDateString('pl-PL')
+                    : '';
+                },
+                label: item =>
+                  `${item.dataset.label}: ${item.parsed.y.toFixed(2).replace('.', ',')} zł/l`
+              }
+            }
+          },
+          scales: {
+            x: {
+              ticks: {
+                maxTicksLimit: 8,
+                maxRotation: 0
+              },
+              grid: { display: false }
+            },
+            y: {
+              title: {
+                display: true,
+                text: 'Cena (zł/l)'
+              },
+              ticks: {
+                callback: value =>
+                  Number(value).toFixed(2).replace('.', ',') + ' zł'
+              }
+            }
+          }
+        }
+      });
+      document.querySelectorAll('[data-range]').forEach(button => {
+        button.addEventListener('click', () => {
+          const range = button.dataset.range;
+
+          const visibleData = range === 'all'
+            ? data
+            : data.slice(-Number(range));
+
+          chart.data.labels = visibleData.map(item => item.date);
+
+          chart.data.datasets[0].data = visibleData.map(item => item.pb95);
+          chart.data.datasets[1].data = visibleData.map(item => item.pb98);
+          chart.data.datasets[2].data = visibleData.map(item => item.on);
+
+          chart.update();
+
+          document.querySelectorAll('[data-range]').forEach(btn => {
+            btn.classList.toggle('active', btn === button);
+          });
+        });
+      });
+      if (status) {
+        status.textContent =
+          `Załadowano ${data.length} dni danych z oficjalnych komunikatów gov.pl.`;
+      }
+
+    } catch (error) {
+      console.error('Historia cen paliw:', error);
+      if (status) {
+        status.textContent =
+          'Nie udało się pobrać historii cen paliw.';
+      }
+    }
+  }
+
+  loadFuelHistoryChart();
+
+  async function loadUsdHistoryChart() {
+    const canvas = document.querySelector('#usd-history-chart');
+    const status = document.querySelector('#usd-chart-status');
+
+    if (!canvas) return;
+
+    try {
+      const response = await fetch(
+        'https://ceny-paliwa-api.eselu83.workers.dev/api/history/usd',
+        {
+          headers: { accept: 'application/json' },
+          cache: 'no-store'
+        }
+      );
+
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+      const result = await response.json();
+
+      if (!result.success || !result.data?.length) {
+        throw new Error('Brak danych historycznych USD');
+      }
+
+      const data = result.data;
+      let chart;
+
+      const renderChart = (range) => {
+        const visibleData = range === 'all'
+          ? data
+          : data.slice(-Number(range));
+
+        const labels = visibleData.map(item => item.observation_date);
+        const values = visibleData.map(item => Number(item.rate_pln));
+
+        if (!chart) {
+          chart = new Chart(canvas, {
+            type: 'line',
+            data: {
+              labels,
+              datasets: [{
+                label: 'USD/PLN',
+                data: values,
+                borderColor: '#3982e8',
+                backgroundColor: 'rgba(57,130,232,0.10)',
+                borderWidth: 3,
+                pointRadius: 3,
+                pointHoverRadius: 6,
+                tension: 0.25,
+                fill: true
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              interaction: {
+                mode: 'index',
+                intersect: false
+              },
+              plugins: {
+                legend: { display: false },
+                tooltip: {
+                  callbacks: {
+                    title: items => {
+                      const date = items[0]?.label;
+                      return date
+                        ? new Date(date + 'T12:00:00').toLocaleDateString('pl-PL')
+                        : '';
+                    },
+                    label: item =>
+                      `USD/PLN: ${item.parsed.y.toFixed(4).replace('.', ',')} zł`
+                  }
+                }
+              },
+              scales: {
+                x: {
+                  ticks: { maxTicksLimit: 8, maxRotation: 0 },
+                  grid: { display: false }
+                },
+                y: {
+                  title: {
+                    display: true,
+                    text: 'Kurs (PLN)'
+                  },
+                  ticks: {
+                    callback: value =>
+                      Number(value).toFixed(3).replace('.', ',') + ' zł'
+                  }
+                }
+              }
+            }
+          });
+        } else {
+          chart.data.labels = labels;
+          chart.data.datasets[0].data = values;
+          chart.update();
+        }
+      };
+
+      document.querySelectorAll('[data-usd-range]').forEach(button => {
+        button.addEventListener('click', () => {
+          renderChart(button.dataset.usdRange);
+
+          document.querySelectorAll('[data-usd-range]').forEach(btn => {
+            btn.classList.toggle('active', btn === button);
+          });
+        });
+      });
+
+      renderChart('all');
+
+      if (status) {
+        status.textContent =
+          `Załadowano ${data.length} notowań historycznych z NBP.`;
+      }
+
+    } catch (error) {
+      console.error('Historia USD/PLN:', error);
+      if (status) {
+        status.textContent = 'Nie udało się pobrać historii kursu USD/PLN.';
+      }
+    }
+  }
+
+  loadUsdHistoryChart();
+
+  async function loadOilHistoryChart() {
+    const canvas = document.querySelector('#oil-history-chart');
+    const status = document.querySelector('#oil-chart-status');
+
+    if (!canvas) return;
+
+    try {
+      const response = await fetch(
+        'https://ceny-paliwa-api.eselu83.workers.dev/api/history/oil',
+        {
+          headers: { accept: 'application/json' },
+          cache: 'no-store'
+        }
+      );
+
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+      const result = await response.json();
+
+      if (!result.success || !result.data?.length) {
+        throw new Error('Brak danych historycznych Brent');
+      }
+
+      // Historia Brent od listopada 2026 — zgodnie z pozostałymi wykresami.
+      const data = result.data.filter(
+        item => item.observation_date >= '2026-11-01'
+      );
+      if (!data.length) {
+        throw new Error('Brak danych Brent od listopada 2026');
+      }
+      let chart;
+
+      const renderChart = (range) => {
+        const visibleData = range === 'all'
+          ? data
+          : data.slice(-Number(range));
+
+        const labels = visibleData.map(item => item.observation_date);
+        const values = visibleData.map(item => Number(item.price_usd));
+
+        if (!chart) {
+          chart = new Chart(canvas, {
+            type: 'line',
+            data: {
+              labels,
+              datasets: [{
+                label: 'Brent',
+                data: values,
+                borderColor: '#d99a32',
+                backgroundColor: 'rgba(217,154,50,0.12)',
+                borderWidth: 3,
+                pointRadius: 3,
+                pointHoverRadius: 6,
+                tension: 0.25,
+                fill: true
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              interaction: {
+                mode: 'index',
+                intersect: false
+              },
+              plugins: {
+                legend: { display: false },
+                tooltip: {
+                  callbacks: {
+                    title: items => {
+                      const date = items[0]?.label;
+                      return date
+                        ? new Date(date + 'T12:00:00').toLocaleDateString('pl-PL')
+                        : '';
+                    },
+                    label: item =>
+                      `Brent: ${item.parsed.y.toFixed(2).replace('.', ',')} USD/bbl`
+                  }
+                }
+              },
+              scales: {
+                x: {
+                  ticks: { maxTicksLimit: 8, maxRotation: 0 },
+                  grid: { display: false }
+                },
+                y: {
+                  title: {
+                    display: true,
+                    text: 'Cena (USD/baryłkę)'
+                  },
+                  ticks: {
+                    callback: value =>
+                      Number(value).toFixed(2).replace('.', ',') + ' $'
+                  }
+                }
+              }
+            }
+          });
+        } else {
+          chart.data.labels = labels;
+          chart.data.datasets[0].data = values;
+          chart.update();
+        }
+      };
+
+      document.querySelectorAll('[data-oil-range]').forEach(button => {
+        button.addEventListener('click', () => {
+          renderChart(button.dataset.oilRange);
+
+          document.querySelectorAll('[data-oil-range]').forEach(btn => {
+            btn.classList.toggle('active', btn === button);
+          });
+        });
+      });
+
+      renderChart('all');
+
+      if (status) {
+        status.textContent =
+          `Załadowano ${data.length} notowań historycznych ropy Brent.`;
+      }
+
+    } catch (error) {
+      console.error('Historia Brent:', error);
+      if (status) {
+        status.textContent = 'Nie udało się pobrać historii ceny ropy Brent.';
+      }
+    }
+  }
+
+  loadOilHistoryChart();
+
+</script>
+
   </body>
 </html>
 
@@ -206,7 +702,295 @@ const fuels = [
   @media(max-width:1050px){.topbar nav{gap:16px}.topbar nav a{font-size:12px}.hero{grid-template-columns:1fr 1fr;padding-top:40px}.pump{min-width:80px;height:305px}.pump-top{font-size:14px}.price-grid{grid-template-columns:repeat(2,1fr)}}
   @media(max-width:760px){.topbar{height:68px}.topbar nav,.nav-cta{display:none}.menu-toggle{display:block}.topbar nav.open{display:flex;position:absolute;top:68px;left:0;right:0;height:auto;padding:12px 22px 18px;background:#fff;box-shadow:0 12px 18px #17314b16;flex-direction:column;align-items:stretch;gap:0}.topbar nav.open a{height:auto;padding:12px 0;border-bottom:1px solid #edf1f6}.hero{grid-template-columns:1fr;padding:44px 20px 28px;gap:25px}.hero h1{font-size:47px;letter-spacing:-2px}.hero-lead{font-size:15px}.pump-stage{min-height:345px;padding-top:52px}.pump{height:330px;min-width:0;width:23%;padding:0 5px;border-width:4px}.pump-body{height:276px;padding:0 4px}.pump-screen-frame{margin-top:8px;padding:6px 4px}.pump-screen{height:48px}.pump-screen strong{font-size:18px}.pump-lower{height:91px}.hose{height:61px}.nozzle{top:51px;height:27px}.hose-hook{top:78px}.pump-top{margin:0 -5px;font-size:12px;height:41px}.pump-screen{height:48px;margin-top:7px;padding:5px 2px}.pump-screen strong{font-size:17px}.pump-lower{height:100px}.station-sign{top:13px;left:13px;font-size:8px}.price-section{padding:46px 20px 30px}.section-heading{align-items:flex-start;flex-direction:column}.price-grid{gap:10px}.price-card{padding:14px 12px}.price-value{font-size:30px}.feature-strip{margin:0 20px;grid-template-columns:1fr;gap:10px;padding:20px 0}.feature-strip article{padding:5px 3px}.bottom-grid{padding:28px 20px 45px;grid-template-columns:1fr}.info-card{min-height:190px}footer{flex-wrap:wrap;gap:10px 20px}footer p{order:3;flex-basis:100%;margin:0}.copyright{margin-left:auto}}
   @media(max-width:390px){.brand{font-size:21px}.hero h1{font-size:41px}.search-panel button{padding:13px 10px;font-size:11px}.pump-top{font-size:10px}.pump-screen strong{font-size:18px}.fuel-type{font-size:8px}}
+/* HISTORIA I TRENDY */
+.trends-section {
+  margin: 64px 0;
+}
+
+.section-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 24px;
+  margin-bottom: 24px;
+}
+
+.section-heading h2 {
+  margin: 8px 0;
+  color: #14243b;
+  font-family: "Manrope", sans-serif;
+  font-size: clamp(25px, 3vw, 36px);
+  font-weight: 800;
+  letter-spacing: -1.2px;
+}
+
+.section-heading p {
+  margin: 0;
+  color: #718096;
+  font-size: 14px;
+}
+
+.data-source,
+.chart-period {
+  color: #718096;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .3px;
+}
+
+.chart-card {
+  padding: 28px;
+  background: #fff;
+  border: 1px solid #e8edf4;
+  border-radius: 20px;
+  box-shadow: 0 12px 35px rgba(20, 36, 59, .045);
+}
+
+.chart-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.chart-kicker {
+  color: #3982e8;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+}
+
+.chart-heading h3 {
+  margin: 6px 0;
+  color: #14243b;
+  font-family: "Manrope", sans-serif;
+  font-size: 21px;
+  font-weight: 800;
+}
+
+.chart-heading p {
+  margin: 0;
+  color: #8491a3;
+  font-size: 13px;
+}
+
+.chart-period {
+  padding: 8px 12px;
+  background: #f2f6fc;
+  border-radius: 8px;
+  white-space: nowrap;
+}
+
+.chart-container {
+  position: relative;
+  width: 100%;
+  height: 340px;
+}
+
+.chart-placeholder {
+  color: #718096;
+  font-size: 13px;
+  text-align: center;
+  padding: 12px;
+}
+
+@media (max-width: 700px) {
+  .trends-section {
+    margin: 42px 0;
+  }
+
+  .section-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .chart-card {
+    padding: 18px 14px;
+    border-radius: 15px;
+  }
+
+  .chart-heading {
+    flex-direction: column;
+  }
+
+  .chart-container {
+    height: 270px;
+  }
+}
+.chart-range-controls {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 18px;
+  flex-wrap: wrap;
+}
+
+.chart-range-controls button {
+  border: 1px solid #e3eaf3;
+  background: #f5f8fc;
+  color: #64748b;
+  padding: 9px 17px;
+  border-radius: 9px;
+  font-family: "DM Sans", sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all .2s ease;
+}
+
+.chart-range-controls button:hover {
+  border-color: #3982e8;
+  color: #3982e8;
+}
+
+.chart-range-controls button.active {
+  background: #2167d5;
+  border-color: #2167d5;
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(33, 103, 213, .18);
+}
+
+
+/* NOWY UKLAD DYSTRYBUTOROW — szerokie, niskie karty cenowe */
+.pump-stage {
+  min-height: 0;
+  padding: 78px 18px 0;
+  justify-content: flex-start;
+  gap: 18px;
+  border-radius: 24px;
+}
+.pumps {
+  align-items: stretch;
+  gap: 14px;
+  padding: 0;
+}
+.pump {
+  width: calc((100% - 28px) / 3);
+  max-width: none;
+  min-width: 0;
+  height: 224px;
+  padding: 0 10px 8px;
+  border: 1px solid #c8d3df;
+  border-radius: 15px;
+  overflow: hidden;
+  box-shadow: 0 10px 22px #173a6020, inset 0 0 0 2px #ffffffb8;
+}
+.pump:before { top: 5px; left: 10px; right: 10px; height: 3px; }
+.pump-crown {
+  height: 17px;
+  margin-top: 3px;
+  font-size: 8px;
+}
+.brand-led { width: 6px; height: 6px; }
+.crown-code { font-size: 7px; }
+.pump-top {
+  height: 39px;
+  margin: 0 -10px;
+  gap: 8px;
+  font-size: 18px;
+}
+.fuel-drop { font-size: 13px; }
+.grade-pill { font-size: 8px; padding: 4px 6px; }
+.pump-body {
+  height: auto;
+  padding: 10px 7px 7px;
+  border-radius: 0 0 8px 8px;
+}
+.dual-screen {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 0;
+}
+.pump-screen-frame {
+  min-width: 0;
+  margin: 0;
+  padding: 7px;
+  border-radius: 9px;
+}
+.screen-label {
+  font-size: 9px;
+  letter-spacing: .8px;
+  margin-bottom: 5px;
+}
+.pump-screen {
+  height: 65px;
+  padding: 5px;
+  border-radius: 7px;
+}
+.pump-screen strong {
+  font-size: clamp(21px, 2.2vw, 30px);
+  letter-spacing: -.5px;
+}
+.pump-screen em {
+  font-size: 9px;
+  letter-spacing: .5px;
+}
+.screen-status {
+  grid-column: 1 / -1;
+  min-height: 18px;
+  margin-top: 1px;
+  font-size: 9px;
+  letter-spacing: .4px;
+}
+.screen-status i { width: 6px; height: 6px; }
+.pump-controls, .pump-lower, .pump-brand-strip, .pump-foot { display: none; }
+.stage-caption {
+  margin: 0 -18px;
+  width: calc(100% + 36px);
+  padding: 12px 17px;
+  font-size: 11px;
+}
+
+@media (max-width: 760px) {
+  .pump-stage { padding: 66px 13px 0; gap: 12px; }
+  .pumps { flex-direction: column; gap: 10px; }
+  .pump {
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    padding: 0 9px 9px;
+    border-radius: 13px;
+  }
+  .pump-crown { height: 14px; font-size: 7px; }
+  .pump-top { height: 36px; margin: 0 -9px; font-size: 16px; }
+  .pump-body { padding: 8px; }
+  .dual-screen { gap: 8px; }
+  .pump-screen-frame { padding: 6px; }
+  .screen-label { font-size: 9px; }
+  .pump-screen { height: 57px; }
+  .pump-screen strong { font-size: clamp(22px, 7vw, 29px); }
+  .pump-screen em { font-size: 9px; }
+  .screen-status { font-size: 9px; }
+  .stage-caption { margin: 0 -13px; width: calc(100% + 26px); }
+}
+@media (max-width: 390px) {
+  .pump-stage { padding-left: 9px; padding-right: 9px; }
+  .pump-top { font-size: 15px; }
+  .pump-screen { height: 53px; }
+  .pump-screen strong { font-size: 21px; }
+  .stage-caption { margin-left: -9px; margin-right: -9px; width: calc(100% + 18px); }
+}
+
+
+  .station-search-results{max-width:520px;margin:14px 0 0;background:#fff;border:1px solid #dfe8f3;border-radius:16px;box-shadow:0 12px 30px #1e467019;overflow:hidden}
+  .station-search-results[hidden]{display:none}
+  .station-results-heading{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid #edf1f6}
+  .station-results-heading strong{display:block;color:#14243b;font:800 13px Manrope,sans-serif}
+  .station-results-heading small{display:block;margin-top:3px;color:#7b8ba0;font-size:10px}
+  #close-station-results{width:30px;height:30px;border:0;border-radius:8px;background:#f1f5fa;color:#50627a;font-size:22px;cursor:pointer}
+  #station-map{height:300px;width:100%;background:#edf2f7;z-index:1}
+  .map-attribution{margin:0;padding:6px 10px;color:#8794a5;font-size:9px;border-bottom:1px solid #edf1f6}
+  .station-results-list{list-style:none;padding:7px 12px;margin:0;max-height:150px;overflow:auto}
+  .station-results-list li{padding:7px 0;border-bottom:1px solid #f0f3f7}
+  .station-results-list li:last-child{border-bottom:0}
+  .station-results-list a{color:#31506f;text-decoration:none;font-size:11px;line-height:1.45}
+  .station-results-list a:hover{color:#1264e8;text-decoration:underline}
+  #search-button:disabled{opacity:.65;cursor:wait}
+  @media(max-width:760px){.station-search-results{max-width:none}#station-map{height:260px}}
 </style>
+
 
 <script>
   const menuButton = document.querySelector('.menu-toggle');
@@ -215,15 +999,177 @@ const fuels = [
     const open = nav?.classList.toggle('open') ?? false;
     menuButton.setAttribute('aria-expanded', String(open));
   });
-  document.querySelector('#search-button')?.addEventListener('click', () => {
-    const field = document.querySelector('#location');
-    const hint = document.querySelector('#search-hint');
-    if (field instanceof HTMLInputElement && hint) {
-      hint.textContent = field.value.trim()
-        ? 'Wyszukiwanie stacji w tej lokalizacji będzie dostępne w kolejnym etapie.'
-        : 'Wpisz miejscowość lub kod pocztowy. Wyszukiwarka stacji jest jeszcze w przygotowaniu.';
-      field.focus();
+  const locationField = document.querySelector('#location');
+  const searchButton = document.querySelector('#search-button');
+  const searchHint = document.querySelector('#search-hint');
+  const resultsPanel = document.querySelector('#station-search-results');
+  const resultsTitle = document.querySelector('#station-results-title');
+  const resultsCount = document.querySelector('#station-results-count');
+  const resultsList = document.querySelector('#station-results-list');
+  const closeResults = document.querySelector('#close-station-results');
+  let stationMap;
+  let stationMarkers;
+
+  function setSearchMessage(message) {
+    if (searchHint) searchHint.textContent = message;
+  }
+
+  function stationLabel(tags = {}) {
+    return tags.name || tags.brand || tags.operator || 'Stacja paliw';
+  }
+
+  function stationAddress(tags = {}) {
+    const street = [tags['addr:street'], tags['addr:housenumber']].filter(Boolean).join(' ');
+    return [street, tags['addr:postcode'], tags['addr:city'] || tags['addr:town'] || tags['addr:village']].filter(Boolean).join(', ');
+  }
+
+  async function searchStations() {
+    const query = locationField instanceof HTMLInputElement ? locationField.value.trim() : '';
+    if (!query) {
+      setSearchMessage('Wpisz miejscowość lub kod pocztowy.');
+      locationField?.focus();
+      return;
     }
+
+    if (searchButton) searchButton.disabled = true;
+    setSearchMessage(`Szukam stacji w okolicy: ${query}…`);
+    if (resultsPanel) resultsPanel.hidden = false;
+    if (resultsCount) resultsCount.textContent = 'Wyszukiwanie lokalizacji…';
+
+    try {
+      // Geokodowanie z zapasowym dostawcą: Photon, a następnie Nominatim.
+      let lat;
+      let lon;
+      let placeName = query;
+      let geoError;
+
+      try {
+        const geoResponse = await fetch(
+          `https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&limit=1&lang=pl`,
+          { headers: { Accept: 'application/json' } }
+        );
+        if (!geoResponse.ok) throw new Error(`Photon HTTP ${geoResponse.status}`);
+        const geo = await geoResponse.json();
+        const place = geo.features?.[0];
+        if (!place?.geometry?.coordinates) throw new Error('Photon nie zwrócił miejscowości.');
+        [lon, lat] = place.geometry.coordinates;
+        const props = place.properties || {};
+        placeName = [props.name, props.postcode, props.city, props.state]
+          .filter((v, i, a) => v && a.indexOf(v) === i).slice(0, 3).join(', ') || query;
+      } catch (error) {
+        geoError = error;
+        const fallbackResponse = await fetch(
+          `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&country=Poland&accept-language=pl&q=${encodeURIComponent(query)}`,
+          { headers: { Accept: 'application/json' } }
+        );
+        if (!fallbackResponse.ok) throw new Error('Usługi wyszukiwania miejscowości chwilowo nie odpowiadają. Spróbuj ponownie.');
+        const fallback = await fallbackResponse.json();
+        const place = fallback?.[0];
+        if (!place) throw new Error('Nie znaleziono takiej miejscowości. Sprawdź pisownię lub wpisz kod pocztowy.');
+        lat = Number(place.lat);
+        lon = Number(place.lon);
+        placeName = place.name || place.display_name?.split(',')[0] || query;
+      }
+
+      if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
+        throw new Error('Nie udało się odczytać współrzędnych miejscowości.');
+      }
+      if (resultsTitle) resultsTitle.textContent = `Stacje w okolicy: ${placeName}`;
+      if (resultsCount) resultsCount.textContent = 'Pobieranie stacji…';
+
+      const overpassQuery = `[out:json][timeout:25];(nwr["amenity"="fuel"](around:5000,${lat},${lon}););out center tags;`;
+      const overpassEndpoints = [
+        'https://overpass-api.de/api/interpreter',
+        'https://overpass.kumi.systems/api/interpreter'
+      ];
+      let stationData;
+      let lastOverpassError;
+      for (const endpoint of overpassEndpoints) {
+        try {
+          const stationResponse = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+            body: `data=${encodeURIComponent(overpassQuery)}`
+          });
+          if (!stationResponse.ok) throw new Error(`Overpass HTTP ${stationResponse.status}`);
+          stationData = await stationResponse.json();
+          break;
+        } catch (error) {
+          lastOverpassError = error;
+        }
+      }
+      if (!stationData) {
+        throw new Error('Serwery danych stacji są chwilowo niedostępne. Spróbuj ponownie za chwilę.');
+      }
+      const stations = (stationData.elements || []).map(item => ({
+        id: `${item.type}-${item.id}`,
+        lat: item.lat ?? item.center?.lat,
+        lon: item.lon ?? item.center?.lon,
+        tags: item.tags || {}
+      })).filter(item => Number.isFinite(item.lat) && Number.isFinite(item.lon));
+
+      const leaflet = window.L;
+      if (!leaflet) throw new Error('Nie udało się załadować biblioteki mapy. Odśwież stronę.');
+      if (resultsPanel) resultsPanel.hidden = false;
+      if (!stationMap) {
+        stationMap = leaflet.map('station-map');
+        leaflet.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          maxZoom: 19,
+          attribution: '&copy; OpenStreetMap'
+        }).addTo(stationMap);
+      }
+      if (stationMarkers) stationMarkers.clearLayers();
+      else stationMarkers = leaflet.featureGroup().addTo(stationMap);
+
+      const centerMarker = leaflet.circleMarker([lat, lon], {
+        radius: 7, color: '#ffffff', weight: 2, fillColor: '#1264e8', fillOpacity: 1
+      }).bindPopup(`<strong>${placeName.replace(/[&<>"']/g, '')}</strong><br>Wybrana miejscowość`);
+      stationMarkers.addLayer(centerMarker);
+
+      if (resultsList) resultsList.replaceChildren();
+      stations.forEach((station, index) => {
+        const name = stationLabel(station.tags);
+        const address = stationAddress(station.tags);
+        const marker = leaflet.marker([station.lat, station.lon]).bindPopup(
+          `<strong>${name.replace(/[&<>"']/g, '')}</strong>${address ? `<br>${address.replace(/[&<>"']/g, '')}` : ''}`
+        );
+        stationMarkers.addLayer(marker);
+
+        if (resultsList) {
+          const item = document.createElement('li');
+          const link = document.createElement('a');
+          link.href = `https://www.openstreetmap.org/?mlat=${station.lat}&mlon=${station.lon}#map=17/${station.lat}/${station.lon}`;
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          link.textContent = `${index + 1}. ${name}${address ? ` — ${address}` : ''}`;
+          link.addEventListener('click', () => marker.openPopup());
+          item.append(link);
+          resultsList.append(item);
+        }
+      });
+
+      stationMap.setView([lat, lon], 13);
+      if (stations.length) stationMap.fitBounds(stationMarkers.getBounds().pad(0.12), { maxZoom: 14 });
+      setTimeout(() => stationMap.invalidateSize(), 100);
+      if (resultsCount) resultsCount.textContent = `${stations.length} ${stations.length === 1 ? 'stacja' : stations.length >= 2 && stations.length <= 4 ? 'stacje' : 'stacji'} w promieniu 5 km`;
+      setSearchMessage(stations.length
+        ? `Znaleziono ${stations.length} stacji w pobliżu ${placeName}. Dane lokalizacyjne pochodzą z OpenStreetMap.`
+        : `Nie znaleziono stacji w promieniu 5 km od ${placeName}. Możesz spróbować innej miejscowości.`);
+    } catch (error) {
+      if (resultsCount) resultsCount.textContent = 'Nie udało się pobrać wyników';
+      setSearchMessage(error.message || 'Wystąpił błąd wyszukiwania. Spróbuj ponownie.');
+      console.error('Ceny Paliwa — wyszukiwanie stacji:', error);
+    } finally {
+      if (searchButton) searchButton.disabled = false;
+    }
+  }
+
+  searchButton?.addEventListener('click', searchStations);
+  locationField?.addEventListener('keydown', event => {
+    if (event.key === 'Enter') searchStations();
+  });
+  closeResults?.addEventListener('click', () => {
+    if (resultsPanel) resultsPanel.hidden = true;
   });
 
   // Po wdrożeniu Workera wpisz tu jego adres, np. https://ceny-paliwa-api.twoj-login.workers.dev/api/prices
